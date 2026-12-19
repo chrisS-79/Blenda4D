@@ -180,7 +180,8 @@ def cells(window, key):
         for a in window.screen.areas:
             for r in a.regions:
                 if r.as_pointer() == ptr:
-                    out.append((a, r, [(b[0], b[1], b[2], b[3], b[4]["group"]) for b in strip._state.get("boxes", [])]))
+                    out.append((a, r, [(b[0], b[1], b[2], b[3], b[4]["group"]) for b in strip._state.get("boxes", [])
+                                       if "group" in b[4]]))   # the pinned foot button is not a palette cell
     elif key == "COMMANDS":
         from . import bars
         got = bars.palette_cells(window)
