@@ -115,6 +115,7 @@ def _spec(base, entry):
     return {"base": base, "timeline": TABS[base][2] or editors == "KEYS", "editors": editors,
             "materials": bool(entry.get("materials", TABS[base][4])),
             "assets": bool(entry.get("assets")),
+            "coords": bool(entry.get("coords")),
             "sizes": {k: float(v) for k, v in sizes.items() if isinstance(v, (int, float)) and v > 0} if isinstance(sizes, dict) else {}}
 
 
@@ -126,6 +127,7 @@ def workspace_of(screen):
 
 
 DOCK = "b4d_dock"             # a workspace's own choice: the Timeline open or not, whatever its tab says
+COORDS = "b4d_coords"         # a workspace's own choice: the Coordinate Manager strip open or not (issue #29)
 
 
 def spec_of(screen):
@@ -135,13 +137,16 @@ def spec_of(screen):
         nodes = out["editors"] if out["editors"] != "KEYS" else ""      # a node tab has its nodes when it is folded away
         out["editors"] = "KEYS" if ws[DOCK] else nodes
         out["timeline"] = TABS[out["base"]][2] or out["editors"] == "KEYS"
+    if ws is not None and COORDS in ws:
+        out["coords"] = bool(ws[COORDS])
     return out
 
 
 def set_current(workspace, name):
     workspace[KEY] = name
-    if DOCK in workspace:
-        del workspace[DOCK]
+    for k in (DOCK, COORDS):
+        if k in workspace:
+            del workspace[k]
 
 
 def startup_spec():
@@ -229,8 +234,11 @@ def snapshot(window):
         sizes["assets"] += toolcol.WIDTH
     attr = next(iter(roles.areas(screen, "ATTRIBUTES")), None)
     if attr is not None:
-        whole = sum(a.height for r in ("OBJECTS", "OM_HEAD", "OM_BAR", "ATTRIBUTES") for a in roles.areas(screen, r))
+        whole = sum(a.height for r in ("OBJECTS", "OM_HEAD", "OM_BAR", "ATTRIBUTES", "COORDS") for a in roles.areas(screen, r))
         sizes["attributes"] = round(attr.height / max(1, whole + 2 * build.EDGE), 3)
+    cm = next(iter(roles.areas(screen, "COORDS")), None)
+    if cm is not None:
+        sizes["coords"] = round(cm.height / s, 1)
     dock = roles.areas(screen, "TL_EDIT") + roles.areas(screen, "TL_BAR")
     views = [a for a in screen.areas if a.type == "VIEW_3D"]
     if len(dock) == 2 and views:
@@ -241,7 +249,8 @@ def snapshot(window):
     nodetabs.sizes_of(screen, sizes)
     uvtab.sizes_of(screen, sizes)
     return {"base": spec(current(ws))["base"], "materials": bool(roles.areas(screen, "MATERIALS")),
-            "assets": bool(roles.areas(screen, "ASSETS")), "editors": spec_of(screen)["editors"], "sizes": sizes,
+            "assets": bool(roles.areas(screen, "ASSETS")), "coords": bool(roles.areas(screen, "COORDS")),
+            "editors": spec_of(screen)["editors"], "sizes": sizes,
             "arrangement": arrangement(ws)}
 
 

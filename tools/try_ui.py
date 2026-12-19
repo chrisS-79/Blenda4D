@@ -190,6 +190,8 @@ for s in STEPS:
     elif s.startswith("drag:"):
         a, b = s[5:].split(">")
         PLAN += drag_steps(a, b or None)
+    elif s == "coords":
+        PLAN += [lambda: toggle("COORDS")] + [lambda: None] * 6 + [lambda: shot("coords_on")]
     elif s == "off":
         PLAN += [lambda: blenda4d.switch.set_mode(False)] + [lambda: None] * 6 + [lambda: print("B4D WORKSPACES", [w.name for w in bpy.data.workspaces], flush=True), lambda: shot("off")]
     elif s == "on":

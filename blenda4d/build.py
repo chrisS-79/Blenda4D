@@ -37,6 +37,7 @@ UV_BAR_PX = 40                # the UV Editor's row of tools
 OM_HEAD_PX = 88               # the Object Manager's title, menus and tool row (unzoomed; the Size slider zooms only the rows)
 ASSETS_PX = 420
 ATTRIBUTES = 0.56             # the Attribute Manager's share of the managers column
+COORDS_PX = 184               # the Coordinate Manager strip's height at scale 1 (issue #29)
 EDGE = 3
 
 _active = [0]
@@ -399,6 +400,8 @@ def intact(screen):
         return False
     if not any(a.type == "VIEW_3D" for a in screen.areas) or len(roles.areas(screen, "TIMELINE")) != spec["timeline"]:
         return False
+    if len(roles.areas(screen, "COORDS")) != (1 if spec.get("coords") else 0):
+        return False
     if old_timelines(screen):
         return False
     for main, (_add, bar) in COLUMNS.items():
@@ -588,7 +591,9 @@ def drifted(screen, sizes):
     below = attr.height + (one("SPLIT").height if one("SPLIT") is not None else 0)   # a page split off under it
     if abs(below / max(1, whole) - sizes.get("attributes", ATTRIBUTES)) > 0.02:
         return True
-    return any(abs(a.height - px(TIMELINE_PX)) > 8 for a in roles.areas(screen, "TIMELINE"))
+    if any(abs(a.height - px(TIMELINE_PX)) > 8 for a in roles.areas(screen, "TIMELINE")):
+        return True
+    return any(abs(a.height - px(sizes.get("coords", COORDS_PX))) > 8 for a in roles.areas(screen, "COORDS"))
 
 
 def switch_steps(window, name):
@@ -706,7 +711,17 @@ def steps(window, materials=False, assets=False, spec=None):
         yield from add_assets(window)
     if materials:
         yield from add_materials(window)
-    attributes = yield from split(window, managers, "HORIZONTAL", round(managers.height * min(0.85, max(0.15, sizes.get("attributes", ATTRIBUTES)))), "BOTTOM")
+    share = min(0.85, max(0.15, sizes.get("attributes", ATTRIBUTES)))
+    whole = managers.height                # the column's full height: the Attribute Manager keeps this share of it
+    if spec.get("coords"):                 # the Coordinate Manager strip at the column's foot (issue #29)
+        high = min(px(sizes.get("coords", COORDS_PX)) + EDGE, round(whole * 0.45))
+        strip = yield from split(window, managers, "HORIZONTAL", high, "BOTTOM")
+        yield from make_role(window, strip, "COORDS")
+        rest = roles.areas(screen, "OBJECTS")   # the split can hand back either half: re-query the remainder
+        if rest:
+            managers = max(rest, key=lambda a: a.y)
+    am_px = max(px(40), min(round(whole * share), managers.height - px(60)))
+    attributes = yield from split(window, managers, "HORIZONTAL", am_px, "BOTTOM")
     yield from make_role(window, attributes, "ATTRIBUTES")
     objs = sorted(roles.areas(screen, "OBJECTS"), key=lambda a: a.y)
     if len(objs) > 1:                                      # the split can hand back the other half
@@ -792,10 +807,71 @@ def dress_view(area):
     v3d.overlay.show_stats = False
 
 
+def coords_steps(window, on):
+    """Show or hide the Coordinate Manager strip at the foot of the managers column without rebuilding the layout.
+    The Attribute Manager keeps its height: shown, the strip is split off its foot and the height is passed up
+    through the Object Manager's fixed strips to its rows area, which gives up the space; hidden, the way back
+    (issue #29). A fixed strip only ever grows in between, so no intermediate state is too small for its content."""
+    from . import layouts, quadview
+    screen = window.screen
+    ch = px(layouts.spec_of(screen)["sizes"].get("coords", COORDS_PX)) + EDGE
+
+    def areas(name):
+        return roles.areas(screen, name)
+
+    attr = next(iter(areas("ATTRIBUTES")), None)
+    objs = areas("OBJECTS")
+    if attr is None or not objs:
+        return
+    om = max(objs, key=lambda a: a.y)                    # the Object Manager's rows area
+    bars = sorted(areas("OM_BAR"), key=lambda a: a.y)    # Classic's fixed strip between the rows and the Attributes
+
+    if on:
+        if areas("COORDS"):
+            return
+        room = min(ch, om.height - px(60), attr.height - px(60))
+        if room < px(40):
+            return                                   # no room for the strip: leave the layout as it is
+        strip = yield from split(window, attr, "HORIZONTAL", room, "BOTTOM")
+        yield from make_role(window, strip, "COORDS")
+        take = strip.height
+        attr = next(iter(areas("ATTRIBUTES")), None)     # the split can hand back either half
+        if attr is None or take <= 0:
+            return
+        piece = yield from split(window, om, "HORIZONTAL", take, "BOTTOM")
+        take = piece.height
+        for bar in reversed(bars):                       # pass the height down through the fixed strips
+            yield from quadview._join(window, piece, bar)
+            piece = yield from split(window, bar, "HORIZONTAL", take, "BOTTOM")
+        yield from quadview._join(window, piece, attr)
+    else:
+        strip = next(iter(areas("COORDS")), None)
+        if strip is None:
+            return
+        take = strip.height
+        yield from quadview._join(window, strip, attr)   # the Attributes grow down over the strip's place
+        piece = yield from split(window, attr, "HORIZONTAL", min(take, attr.height - px(60)), "TOP")
+        take = piece.height
+        for bar in bars:                                 # and back up through the fixed strips
+            yield from quadview._join(window, piece, bar)
+            piece = yield from split(window, bar, "HORIZONTAL", take, "TOP")
+        yield from quadview._join(window, piece, om)
+    for a in screen.areas:
+        a.tag_redraw()
+
+
 def toggle(window, name, on):
     """Show or hide an optional column (Material Manager, Asset Browser): only that column changes. Shown, it leaves
     the tab group it was in; closed, the tabs it held go home (tabs.py)."""
-    from . import floating, tabs
+    from . import floating, layouts, tabs
+    if name == "COORDS":                          # the Coordinate Manager strip has its own steps (issue #29)
+        if window.workspace is not None:          # the workspace's own choice, whatever the tab says (layouts.py)
+            window.workspace[layouts.COORDS] = bool(on)
+        def done():
+            if not intact(window.screen):         # the change did not land as planned: build the layout again
+                run_steps(steps(window))
+        run_steps(coords_steps(window, on), done)
+        return
     if on:
         if name in floating.floating(window.workspace):   # floating: shown in the layout instead (its window closes)
             floating.close(name)

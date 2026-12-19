@@ -35,6 +35,7 @@ ROLE_FLAGS = {
     "PV_SIDE": ("show_properties_output", "show_properties_bone"),
     "PV_BOTTOM": ("show_properties_scene", "show_properties_bone"),
     "UV_BAR": ("show_properties_output", "show_properties_view_layer"),
+    "COORDS": ("show_properties_world", "show_properties_object"),   # the Coordinate Manager strip (issue #29)
 }
 FOOTED = ("OBJECTS", "MATERIALS", "ASSETS")
 _by_flags = {}

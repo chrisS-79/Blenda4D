@@ -372,7 +372,8 @@ class BLENDA4D_OT_toggle_column(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         return {"MATERIALS": "Show or hide the Material Manager",
-                "ASSETS": "Show or hide the Asset Browser"}.get(properties.name, cls.bl_description)
+                "ASSETS": "Show or hide the Asset Browser",
+                "COORDS": "Show or hide the Coordinate Manager"}.get(properties.name, cls.bl_description)
 
     def execute(self, context):
         from . import build, floating
