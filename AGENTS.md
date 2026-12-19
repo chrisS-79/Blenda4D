@@ -86,4 +86,4 @@ Compare every screenshot against these before calling UI work done:
 - `docs/mockups/drawn_cloner.png`, `docs/mockups/drawn_light.png`: the Attribute Manager follows the selection.
 - `docs/mockups/drawn_ab_home.png`, `docs/mockups/drawn_ab_mats.png`: Asset Browser, Home page and Materials tab.
 - `docs/mockups/drawn_layout_menu.png`: the Layout dropdown.
-- `docs/mockups/drawn_ui.html`: the page that draws them (open with `?sel=cube|cloner|light` and `&ab=home|mats`).
+- `docs/mockups/drawn_ui.html`: the page that draws them (open with `?sel=cube|cloner|light` and `&ab=home|mats`; `&cm=1` draws the proposed Coordinate Manager strip under the Attribute Manager and its show/hide button at the foot of the create column, issue #29: shown, the Object Manager gives up the space and the Attribute Manager keeps its height and moves up).
