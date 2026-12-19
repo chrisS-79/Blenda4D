@@ -197,6 +197,15 @@ def _default_items():
     return out
 
 
+def _foot():
+    """The Coordinate Manager show/hide button, pinned at the foot of the column (issue #29)."""
+    for name in ("empty_axis__null.png", "world__environment.png"):
+        p = os.path.join(icons.DIR, name)
+        if style.file_exists(p):
+            return {"cm": True, "label": "Coordinate Manager", "members": [None], "op": None, "path": p}
+    return {"cm": True, "label": "Coordinate Manager", "members": [None], "op": None, "path": ""}
+
+
 def _layout(region):
     """Cells as (x0, y0, x1, y1, item) in region pixels, top down; smaller cells when the strip is short."""
     s = bpy.context.preferences.system.ui_scale
@@ -209,7 +218,9 @@ def _layout(region):
     cell = min(CELL * s, band - 2 * SIDE * s, (same or CELL) * s)   # as big as the tools column's, at every scale; when the
     total = n * cell + gaps * GAP * s + 2 * TOP * s + GRIP * s   # strip is shorter it scrolls, as that column does
     high = region.height - _inset()
-    _state["max_scroll"] = max(0.0, total - high)
+    foot_h = cell + SIDE * s + GAP * s          # the pinned Coordinate Manager button at the foot (issue #29)
+    _state["foot_h"] = foot_h
+    _state["max_scroll"] = max(0.0, total - high + foot_h)
     _state["scroll"] = min(max(_state.get("scroll", 0.0), 0.0), _state["max_scroll"])
     x0 = (band - cell) / 2
     y = high - TOP * s - GRIP * s + _state["scroll"]     # the gripper heads the column
@@ -220,6 +231,8 @@ def _layout(region):
             continue
         boxes.append((x0, y - cell, x0 + cell, y, it))
         y -= cell
+    boxes.append((x0, SIDE * s, x0 + cell, SIDE * s + cell, _foot()))
+    _state["foot"] = boxes[-1]
     return boxes
 
 
@@ -260,17 +273,22 @@ def _draw():
     _rect(0, 0, band, region.height, BG)                  # the column, against the viewport
     if band < region.width:
         _rect(band, 0, region.width, region.height, PANEL)
+    foot = _state.get("foot")
+    cells = boxes[:-1] if foot is not None else boxes      # the foot button is painted outside the clip
+    foot_h = _state.get("foot_h", 0.0)
     runs = []
-    for b in boxes:                                       # touching cells share one rounded button
+    for b in cells:                                        # touching cells share one rounded button
         if runs and abs(runs[-1][-1][1] - b[3]) < 0.5:
             runs[-1].append(b)
         else:
             runs.append([b])
+    gpu.state.scissor_test_set(True)                       # cells never draw into the foot zone
+    gpu.state.scissor_set(0, int(foot_h), region.width, max(0, region.height - int(foot_h)))
     for run in runs:
         _round_rect(run[0][0], run[-1][1], run[0][2], run[0][3], RADIUS * s, CELL_BG)
         for b in run[1:]:
             _rect(b[0], b[3] - 0.5, b[2], b[3] + 0.5, DIVIDER)
-    for i, (x0, y0, x1, y1, it) in enumerate(boxes):
+    for i, (x0, y0, x1, y1, it) in enumerate(cells):
         if i == _state["pressed"]:
             _round_rect(x0, y0, x1, y1, RADIUS * s, PRESSED)
         elif i == _state["hover"]:
@@ -286,6 +304,19 @@ def _draw():
             sh.uniform_float("color", MARK)
             batch.draw(sh)
             gpu.state.blend_set("NONE")
+    gpu.state.scissor_test_set(False)
+    if foot is not None:                                  # the pinned foot button, below the clip
+        dy = foot[3] + GAP * s * 0.5
+        _rect(0, dy, band, dy + max(1.0, s), DIVIDER)
+        cm_on = bool(roles.areas(context.screen, "COORDS"))   # pressed while the strip is shown
+        x0, y0, x1, y1, it = foot
+        i = len(boxes) - 1
+        if i == _state["pressed"] or cm_on:
+            _round_rect(x0, y0, x1, y1, RADIUS * s, PRESSED)
+        elif i == _state["hover"]:
+            _round_rect(x0, y0, x1, y1, RADIUS * s, HOVER)
+        size = (x1 - x0) * ICON
+        _icon(it["path"], x0 + (x1 - x0 - size) / 2, y0 + (y1 - y0 - size) / 2, size, 1.0)
     if _state["scroll"] > 0 and _inset():                 # scrolled cells do not show through above the column
         _rect(0, region.height - _inset(), band, region.height, BG)
     if _state.get("max_scroll", 0) > 1:                   # more buttons above or below: an arrow says so, as in
@@ -302,9 +333,10 @@ def _draw():
         if _state["scroll"] > 1:
             _rect(0, top - 11 * s, band, top, BG)
             tri([(mid - aw, top - 9 * s), (mid + aw, top - 9 * s), (mid, top - 3 * s)])
+        fb = _state.get("foot_h", 0.0)               # the bottom arrow sits above the pinned foot button
         if _state["scroll"] < _state["max_scroll"] - 1:
-            _rect(0, 0, band, 11 * s, BG)
-            tri([(mid - aw, 9 * s), (mid + aw, 9 * s), (mid, 3 * s)])
+            _rect(0, fb, band, fb + 11 * s, BG)
+            tri([(mid - aw, fb + 9 * s), (mid + aw, fb + 9 * s), (mid, fb + 3 * s)])
     if GRIP:
         from . import palettes
         y1 = region.height - _inset() - TOP * s + _state["scroll"]
@@ -318,8 +350,13 @@ def _draw():
 def _hit(region, x, y):
     if region.as_pointer() != _state.get("region") or y > region.height - _inset():
         return None, None
-    for i, b in enumerate(_state["boxes"]):
-        if b[0] <= x <= b[2] and b[1] <= y <= b[3]:
+    foot_h = _state.get("foot_h", 0.0)
+    foot = _state.get("foot")
+    if y < foot_h and foot is not None:                   # the foot zone belongs to the pinned button alone
+        hit = foot[0] <= x <= foot[2] and foot[1] <= y <= foot[3]
+        return (len(_state["boxes"]) - 1, foot) if hit else (None, None)
+    for i, b in enumerate(_state["boxes"]):               # cells clipped below the foot zone are not clickable
+        if b[0] <= x <= b[2] and b[1] <= y <= b[3] and (b[1] + b[3]) / 2 >= foot_h:
             return i, b
     return None, None
 
@@ -463,6 +500,9 @@ class BLENDA4D_OT_strip_click(bpy.types.Operator):
     def _run(self, context, it):
         _state["pressed"] = None
         _redraw(context)
+        if it.get("cm"):                                   # the foot button: show or hide the Coordinate Manager
+            bpy.ops.blenda4d.toggle_column(name="COORDS")
+            return {"FINISHED"}
         if it["op"] is None:
             self.report({"INFO"}, it["label"] + ": not available yet")
             return {"CANCELLED"}
