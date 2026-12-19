@@ -198,12 +198,17 @@ def _default_items():
 
 
 def _foot():
-    """The Coordinate Manager show/hide button, pinned at the foot of the column (issue #29)."""
-    for name in ("empty_axis__null.png", "world__environment.png"):
-        p = os.path.join(icons.DIR, name)
-        if style.file_exists(p):
-            return {"cm": True, "label": "Coordinate Manager", "members": [None], "op": None, "path": p}
-    return {"cm": True, "label": "Coordinate Manager", "members": [None], "op": None, "path": ""}
+    """The Coordinate Manager show/hide button, pinned at the foot of the column (issue #29). Modern draws the
+    designer set's picture, as the Material Manager's button does; Classic falls back to the tinted axis icon."""
+    from . import icon_map
+    path = style.pic_path(icon_map.COMMAND["coords"])
+    if path is None:
+        for name in ("empty_axis__null.png", "world__environment.png"):
+            p = os.path.join(icons.DIR, name)
+            if style.file_exists(p):
+                path = p
+                break
+    return {"cm": True, "label": "Coordinate Manager", "members": [None], "op": None, "path": path or ""}
 
 
 def _layout(region):
@@ -311,6 +316,7 @@ def _draw():
         cm_on = bool(roles.areas(context.screen, "COORDS"))   # pressed while the strip is shown
         x0, y0, x1, y1, it = foot
         i = len(boxes) - 1
+        _round_rect(x0, y0, x1, y1, RADIUS * s, CELL_BG)      # the cell's box, as its neighbours have
         if i == _state["pressed"] or cm_on:
             _round_rect(x0, y0, x1, y1, RADIUS * s, PRESSED)
         elif i == _state["hover"]:

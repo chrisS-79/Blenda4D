@@ -89,6 +89,7 @@ COMMAND = {
     "axis": "object_axes", "snap": "snap", "workplane": "grid", "soft": "c_soft", "symmetry": "c_symmetry",
     "solo": "c_solo", "render_view": "render_view", "render": "render", "render_settings": "render_settings", "renderer": "renderer",
     "materials": "material_manager", "preferences": "c_preferences",
+    "coords": "t_coord",                                      # the Coordinate Manager's show/hide button (issue #29)
     "camera_tag": "camera_tag", "camera_tag_off": "camera_tag_off",     # the Object Manager's look-through switch
 }
 
