@@ -30,6 +30,10 @@ CELL_BG = (0.239, 0.239, 0.239, 1.0)
 DIVIDER = (0.19, 0.19, 0.19, 1.0)
 HOVER = (0.33, 0.33, 0.33, 1.0)
 PRESSED = (0.294, 0.294, 0.427, 1.0)   # 4b4b6d, Blenda's selection colour
+# the foot button is a manager switch like the command bar's Material and Asset buttons (bars.py), so it wears their
+# fills (theme.py), not a create cell's: FIELD grey when off, PRESSED 585a94 when on (Modern: M_PUSH, M_PILL below)
+FOOT_BG = (0.235, 0.235, 0.235, 1.0)
+FOOT_ON = (0.345, 0.353, 0.580, 1.0)
 MARK = (0.70, 0.70, 0.70, 1.0)
 DIM = 0.35                             # alpha of a button with nothing behind it yet
 HOLD_SECONDS = 0.28
@@ -42,7 +46,8 @@ TIP_COLOR = (0.88, 0.88, 0.88, 1.0)
 
 BAND = 0               # px: the width of the dark column inside the strip (0: the whole strip). The rest is painted
 PANEL = BG             # in the panel colour, as the strip's own width is Blender's to set
-CLASSIC = {"BG": BG, "CELL_BG": CELL_BG, "DIVIDER": DIVIDER, "HOVER": HOVER, "PRESSED": PRESSED, "MARK": MARK,
+CLASSIC = {"BG": BG, "CELL_BG": CELL_BG, "DIVIDER": DIVIDER, "HOVER": HOVER, "PRESSED": PRESSED,
+           "FOOT_BG": FOOT_BG, "FOOT_ON": FOOT_ON, "MARK": MARK,
            "RADIUS": RADIUS, "CELL": CELL, "SIDE": SIDE, "TOP": TOP, "GAP": GAP, "ICON": ICON, "BAND": BAND, "PANEL": PANEL,
            "EDGE": None, "GRIP": 0}
 GRIP = 0               # px: the gripper above the first button (Modern: palettes.py)
@@ -51,6 +56,8 @@ MODERN = {"BG": (0.082, 0.082, 0.082, 1.0),          # the Modern style (style.p
           "CELL_BG": (0.0, 0.0, 0.0, 0.0),            # around (252525) so the columns stand out; plain icons, no cell
           "DIVIDER": (0.0, 0.0, 0.0, 0.0), "HOVER": (0.19, 0.20, 0.22, 1.0),   # boxes, a steel-blue pill when pressed
           "PRESSED": (0.286, 0.336, 0.394, 1.0),
+          "FOOT_BG": (0.239, 0.239, 0.251, 1.0),        # M_PUSH 3d3d40 (theme.py): the command bar's grey button
+          "FOOT_ON": (0.286, 0.336, 0.394, 1.0),         # M_PILL 495665: the same switch toggled on
           "MARK": (0.53, 0.58, 0.66, 1.0), "RADIUS": 6,
           # sizes measured on the mock-ups (MODERN_UI.md, drawn at 1.25x ours): a 32 px column of 30 px cells, 16 px
           # icons, 6 px between groups
@@ -316,11 +323,12 @@ def _draw():
         cm_on = bool(roles.areas(context.screen, "COORDS"))   # pressed while the strip is shown
         x0, y0, x1, y1, it = foot
         i = len(boxes) - 1
-        _round_rect(x0, y0, x1, y1, RADIUS * s, CELL_BG)      # the cell's box, as its neighbours have
+        r = (x1 - x0) / 2 if style.is_modern() else RADIUS * s   # Modern: a full pill, as the command bar's buttons are
+        _round_rect(x0, y0, x1, y1, r, FOOT_BG)                  # grey when off, as the command bar's switches are
         if i == _state["pressed"] or cm_on:
-            _round_rect(x0, y0, x1, y1, RADIUS * s, PRESSED)
+            _round_rect(x0, y0, x1, y1, r, FOOT_ON)
         elif i == _state["hover"]:
-            _round_rect(x0, y0, x1, y1, RADIUS * s, HOVER)
+            _round_rect(x0, y0, x1, y1, r, HOVER)
         size = (x1 - x0) * ICON
         _icon(it["path"], x0 + (x1 - x0 - size) / 2, y0 + (y1 - y0 - size) / 2, size, 1.0)
     if _state["scroll"] > 0 and _inset():                 # scrolled cells do not show through above the column
