@@ -65,6 +65,19 @@ def _euler_mode(ob):
     return ob.rotation_mode if ob.rotation_mode in _EULER else "XYZ"
 
 
+def _enum_label(items, current):
+    """The display name of the current enum value, for a menu button's label."""
+    for item in items:
+        if item[0] == current:
+            return item[1]
+    return items[0][1]
+
+
+ROTATION_MODES = (("XYZ", "XYZ"), ("XZY", "XZY"), ("YXZ", "YXZ"), ("YZX", "YZX"),
+                  ("ZXY", "ZXY"), ("ZYX", "ZYX"), ("QUATERNION", "Quaternion"),
+                  ("AXIS_ANGLE", "Axis Angle"))
+
+
 def _assign(ob, loc=None, rot=None, scale=None):
     """Write the given parts back in the chosen space, keeping the others as they are.
 
@@ -493,6 +506,51 @@ class BLENDA4D_MT_cm_origin(bpy.types.Menu):
             op.center = "MEDIAN"
 
 
+class BLENDA4D_MT_cm_space(bpy.types.Menu):
+    bl_label = "Space"
+    bl_description = "The coordinate space the P, S and R values are shown and edited in"
+
+    def draw(self, context):
+        wm = context.window_manager
+        for ident, _, _ in SPACES:
+            self.layout.prop_enum(wm, "b4d_cm_space", ident)
+
+
+class BLENDA4D_MT_cm_size_mode(bpy.types.Menu):
+    bl_label = "Scale or Dimensions"
+    bl_description = "Whether the middle column edits the object's scale factors or its dimensions"
+
+    def draw(self, context):
+        wm = context.window_manager
+        for ident, _, _ in SIZE_MODES:
+            self.layout.prop_enum(wm, "b4d_cm_size_mode", ident)
+
+
+class BLENDA4D_MT_cm_rotation_mode(bpy.types.Menu):
+    bl_label = "Rotation Mode"
+    bl_description = "The rotation order used for the R column"
+
+    def draw(self, context):
+        ob = context.view_layer.objects.active
+        if ob is None:
+            return
+        for ident, _ in ROTATION_MODES:
+            self.layout.prop_enum(ob, "rotation_mode", ident)
+
+
+class BLENDA4D_MT_cm_pivot(bpy.types.Menu):
+    bl_label = "Pivot"
+    bl_description = "The centre that rotation and scale are applied around"
+
+    def draw(self, context):
+        wm = context.window_manager
+        ob = context.view_layer.objects.active
+        edit = ob is not None and ob.mode == "EDIT"
+        prop = "b4d_cm_pivot_edit" if edit else "b4d_cm_pivot_object"
+        for ident, _, _ in PIVOTS:
+            self.layout.prop_enum(wm, prop, ident)
+
+
 class BLENDA4D_PT_coords(roles.RolePanel, bpy.types.Panel):
     bl_label = "Coordinates"
     role = "COORDS"
@@ -506,11 +564,16 @@ class BLENDA4D_PT_coords(roles.RolePanel, bpy.types.Panel):
         col = layout.column(align=True)
         col.label(text="Coordinates")
         row = col.row(align=True)                  # three dropdowns, no titles, over the three columns below
+        # All dropdowns are custom menus so no popup shows a title — consistent with the
+        # Reset/Apply/Set Origin menus below (native enum props show titles inconsistently).
         if wm is not None:
-            row.prop(wm, "b4d_cm_space", text="")
-            row.prop(wm, "b4d_cm_size_mode", text="")
+            row.column(align=True).menu("BLENDA4D_MT_cm_space",
+                                        text=_enum_label(SPACES, wm.b4d_cm_space))
+            row.column(align=True).menu("BLENDA4D_MT_cm_size_mode",
+                                        text=_enum_label(SIZE_MODES, wm.b4d_cm_size_mode))
         if ob is not None:
-            row.prop(ob, "rotation_mode", text="")
+            row.column(align=True).menu("BLENDA4D_MT_cm_rotation_mode",
+                                        text=_enum_label(ROTATION_MODES, ob.rotation_mode))
         if ob is None:
             col.label(text="No object selected")
             return
@@ -527,9 +590,10 @@ class BLENDA4D_PT_coords(roles.RolePanel, bpy.types.Panel):
         foot.column(align=True)                       # empty P column
         if wm is not None:
             pivot_prop = "b4d_cm_pivot_edit" if edit else "b4d_cm_pivot_object"
+            current = getattr(wm, pivot_prop, "SELECTION" if edit else "ORIGIN")
             sub = foot.column(align=True)
             sub.scale_x = 2.0                          # span the S and R columns
-            sub.prop(wm, pivot_prop, text="")
+            sub.menu("BLENDA4D_MT_cm_pivot", text=_enum_label(PIVOTS, current))
         col.separator()                                # breathing room before the update row
         # Update row: aligned with the grid — empty P, Update in S, Auto in R
         if wm is not None:
@@ -538,8 +602,10 @@ class BLENDA4D_PT_coords(roles.RolePanel, bpy.types.Panel):
             upd.column(align=True).operator("blenda4d.cm_apply", text="Update")
             upd.column(align=True).prop(wm, "b4d_cm_auto_apply", text="Auto")
         col.separator()                                # breathing room before the command row
-        # Command row: three equal columns aligned with the PSR grid above
+        # Command row: three equal columns aligned with the PSR grid above.
+        # Reset, Apply and Set Origin are Object Mode operations; disabled in Edit Mode.
         cmd = col.row(align=True)
+        cmd.enabled = not edit
         cmd.column(align=True).menu("BLENDA4D_MT_cm_reset_menu", text="Reset")
         cmd.column(align=True).menu("BLENDA4D_MT_cm_apply_menu", text="Apply")
         cmd.column(align=True).menu("BLENDA4D_MT_cm_origin", text="Set Origin")
@@ -561,7 +627,9 @@ def _redraw_coords(scene, depsgraph):
 
 
 classes = (BLENDA4D_OT_cm_reset_pure, BLENDA4D_OT_cm_apply, BLENDA4D_OT_cm_apply_transform,
-           BLENDA4D_MT_cm_reset_menu, BLENDA4D_MT_cm_apply_menu, BLENDA4D_MT_cm_origin, BLENDA4D_PT_coords)
+           BLENDA4D_MT_cm_reset_menu, BLENDA4D_MT_cm_apply_menu, BLENDA4D_MT_cm_origin,
+           BLENDA4D_MT_cm_space, BLENDA4D_MT_cm_size_mode, BLENDA4D_MT_cm_rotation_mode,
+           BLENDA4D_MT_cm_pivot, BLENDA4D_PT_coords)
 _PROPS = ("b4d_cm_pos", "b4d_cm_rot", "b4d_cm_scale", "b4d_cm_size")
 
 
