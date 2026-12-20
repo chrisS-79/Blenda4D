@@ -16,8 +16,8 @@ def _load():
     global _pcoll
     if _pcoll is not None:
         return _pcoll
-    import bpy.utils.previews
-    _pcoll = bpy.utils.previews.new()
+    from bpy.utils import previews
+    _pcoll = previews.new()
     try:
         names = os.listdir(DIR)
     except OSError:
@@ -134,8 +134,8 @@ def register():
 def unregister():
     global _pcoll
     if _pcoll is not None:
-        import bpy.utils.previews
-        bpy.utils.previews.remove(_pcoll)
+        from bpy.utils import previews
+        previews.remove(_pcoll)
         _pcoll = None
     for iv in _tools.values():
         try:

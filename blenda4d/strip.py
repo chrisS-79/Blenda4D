@@ -47,7 +47,7 @@ TIP_COLOR = (0.88, 0.88, 0.88, 1.0)
 BAND = 0               # px: the width of the dark column inside the strip (0: the whole strip). The rest is painted
 PANEL = BG             # in the panel colour, as the strip's own width is Blender's to set
 CLASSIC = {"BG": BG, "CELL_BG": CELL_BG, "DIVIDER": DIVIDER, "HOVER": HOVER, "PRESSED": PRESSED,
-           "FOOT_BG": FOOT_BG, "FOOT_ON": FOOT_ON, "MARK": MARK,
+           "FOOT_BG": FOOT_BG, "FOOT_ON": FOOT_ON, "FOOT_HOVER": HOVER, "MARK": MARK,
            "RADIUS": RADIUS, "CELL": CELL, "SIDE": SIDE, "TOP": TOP, "GAP": GAP, "ICON": ICON, "BAND": BAND, "PANEL": PANEL,
            "EDGE": None, "GRIP": 0}
 GRIP = 0               # px: the gripper above the first button (Modern: palettes.py)
@@ -58,6 +58,7 @@ MODERN = {"BG": (0.082, 0.082, 0.082, 1.0),          # the Modern style (style.p
           "PRESSED": (0.286, 0.336, 0.394, 1.0),
           "FOOT_BG": (0.239, 0.239, 0.251, 1.0),        # M_PUSH 3d3d40 (theme.py): the command bar's grey button
           "FOOT_ON": (0.286, 0.336, 0.394, 1.0),         # M_PILL 495665: the same switch toggled on
+          "FOOT_HOVER": (0.30, 0.30, 0.32, 1.0),         # brighter than FOOT_BG, as the command bar's buttons brighten on hover
           "MARK": (0.53, 0.58, 0.66, 1.0), "RADIUS": 6,
           # sizes measured on the mock-ups (MODERN_UI.md, drawn at 1.25x ours): a 32 px column of 30 px cells, 16 px
           # icons, 6 px between groups
@@ -88,17 +89,30 @@ def _rect(x0, y0, x1, y1, color):
 
 
 def _round_rect(x0, y0, x1, y1, r, color):
-    pts = []
-    for cx, cy, a0 in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)):
-        for i in range(5):
-            a = math.radians(a0 + i * 22.5)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    """A filled rounded rectangle with anti-aliased edges: a soft outer rim, then the solid fill.
+
+    The rim is the same shape 1 px larger at 45% alpha, which softens the boundary against the
+    background the way Blender's own buttons are smoothed. 16 segments per corner arc (was 5)
+    keep the curve itself from showing straight segments.
+    """
+    SEG = 16
+
+    def _pts(x0, y0, x1, y1, r):
+        pts = []
+        for cx, cy, a0 in ((x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180), (x1 - r, y0 + r, 270)):
+            for i in range(SEG + 1):
+                a = math.radians(a0 + i * 90.0 / SEG)
+                pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        return pts
+
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
-    batch = batch_for_shader(sh, "TRI_FAN", {"pos": pts})
     sh.bind()
+    rim = _pts(x0 - 1.0, y0 - 1.0, x1 + 1.0, y1 + 1.0, r + 1.0)
+    sh.uniform_float("color", color[:3] + (color[3] * 0.45,))
+    batch_for_shader(sh, "TRI_FAN", {"pos": rim}).draw(sh)
     sh.uniform_float("color", color)
-    batch.draw(sh)
+    batch_for_shader(sh, "TRI_FAN", {"pos": _pts(x0, y0, x1, y1, r)}).draw(sh)
     gpu.state.blend_set("NONE")
 
 
@@ -323,12 +337,12 @@ def _draw():
         cm_on = bool(roles.areas(context.screen, "COORDS"))   # pressed while the strip is shown
         x0, y0, x1, y1, it = foot
         i = len(boxes) - 1
-        r = (x1 - x0) / 2 if style.is_modern() else RADIUS * s   # Modern: a full pill, as the command bar's buttons are
+        r = (x1 - x0) * 0.40 if style.is_modern() else RADIUS * s   # Modern: ~12 px on a 30 px button, matching the command bar's 13 px on 32 px
         _round_rect(x0, y0, x1, y1, r, FOOT_BG)                  # grey when off, as the command bar's switches are
         if i == _state["pressed"] or cm_on:
             _round_rect(x0, y0, x1, y1, r, FOOT_ON)
         elif i == _state["hover"]:
-            _round_rect(x0, y0, x1, y1, r, HOVER)
+            _round_rect(x0, y0, x1, y1, r, FOOT_HOVER)
         size = (x1 - x0) * ICON
         _icon(it["path"], x0 + (x1 - x0 - size) / 2, y0 + (y1 - y0 - size) / 2, size, 1.0)
     if _state["scroll"] > 0 and _inset():                 # scrolled cells do not show through above the column

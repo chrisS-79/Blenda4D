@@ -135,8 +135,8 @@ def refresh_flag():
 # --- Modern icons --------------------------------------------------------------------------------------------------
 def _icons():
     if _pcoll[0] is None:
-        import bpy.utils.previews
-        pc = bpy.utils.previews.new()
+        from bpy.utils import previews
+        pc = previews.new()
         try:
             names = os.listdir(DIR)
         except OSError:

@@ -253,8 +253,8 @@ def _make(token, rgb):
         big[..., :3] = v * np.array(rgb[:3], np.float32)
     small = _fit(SIZE, SIZE, big, 32)
     if _pcoll[0] is None:
-        import bpy.utils.previews
-        _pcoll[0] = bpy.utils.previews.new()
+        from bpy.utils import previews
+        _pcoll[0] = previews.new()
     name = f"b4dicon{len(_made)}"
     p = _pcoll[0].new(name)
     p.image_size = (SIZE, SIZE)
@@ -592,8 +592,8 @@ def unregister():
     for c in reversed(classes):
         bpy.utils.unregister_class(c)
     if _pcoll[0] is not None:
-        import bpy.utils.previews
-        bpy.utils.previews.remove(_pcoll[0])
+        from bpy.utils import previews
+        previews.remove(_pcoll[0])
         _pcoll[0] = None
     _made.clear()
     _src.clear()

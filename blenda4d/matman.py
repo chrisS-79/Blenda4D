@@ -1362,8 +1362,8 @@ classes = (BLENDA4D_OT_mm_to_assets, BLENDA4D_OT_mm_filter_toggle, BLENDA4D_OT_m
 
 
 def register():
-    import bpy.utils.previews
-    _pcoll.append(bpy.utils.previews.new())
+    from bpy.utils import previews
+    _pcoll.append(previews.new())
     for c in classes:
         bpy.utils.register_class(c)
     from . import matconvert, sceneconvert

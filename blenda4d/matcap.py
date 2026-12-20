@@ -177,8 +177,8 @@ def preview(path):
         _icons[path] = 0
         return 0
     if _pcoll[0] is None:
-        import bpy.utils.previews
-        _pcoll[0] = bpy.utils.previews.new()
+        from bpy.utils import previews
+        _pcoll[0] = previews.new()
     p = _pcoll[0].get(png) or _pcoll[0].load(png, png, "IMAGE")
     _icons[path] = p.icon_id
     return p.icon_id
@@ -446,7 +446,7 @@ def unregister():
     for c in reversed(classes):
         bpy.utils.unregister_class(c)
     if _pcoll[0] is not None:
-        import bpy.utils.previews
-        bpy.utils.previews.remove(_pcoll[0])
+        from bpy.utils import previews
+        previews.remove(_pcoll[0])
         _pcoll[0] = None
     _icons.clear()

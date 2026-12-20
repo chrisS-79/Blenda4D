@@ -720,10 +720,10 @@ _chips = {}                  # colour -> icon_value of a small square of it, for
 
 def chip_icon(color):
     """icon_value of a small square in a colour (the layer chips in menus)."""
-    import bpy.utils.previews
+    from bpy.utils import previews
     key = tuple(round(c, 3) for c in color[:3])
     if "pcoll" not in _chips:
-        _chips["pcoll"] = bpy.utils.previews.new()
+        _chips["pcoll"] = previews.new()
     pc = _chips["pcoll"]
     name = "%.3f_%.3f_%.3f" % key
     p = pc.get(name)
