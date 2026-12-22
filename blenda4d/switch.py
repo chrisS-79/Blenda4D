@@ -9,11 +9,11 @@ import os
 import bpy
 
 from . import prefs_memory
-from . import bars, build, coords, editable, kinds, layouts, managers, matman, menus, nodewin, primitives, roles, theme
+from . import bars, build, coords, editable, kinds, layouts, managers, matman, menus, nodewin, primitives, roles, selecttools, theme
 
 WORKSPACE = "Blenda 4D"
 PREV_KEY = "b4d_prev_workspace"
-MODE = (menus, primitives, editable, nodewin, bars, matman, managers, layouts, coords, roles, kinds)
+MODE = (menus, primitives, editable, nodewin, bars, matman, managers, layouts, coords, roles, kinds, selecttools)
 _on = [False]
 
 

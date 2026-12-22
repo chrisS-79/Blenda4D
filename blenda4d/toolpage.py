@@ -113,6 +113,13 @@ def _clear_stale():
     return None
 
 
+def _extra_rows(col, context, idname):
+    """Blenda's own rows under Blender's for a tool (selecttools.py: the selection tools' option)."""
+    from . import selecttools
+    if idname in selecttools.TOOL_IDS:
+        col.prop(context.scene, "b4d_only_visible")
+
+
 def draw_subject(layout, context, ob):
     """The Attribute Manager's page while a picked tool is its subject. False when that tool is not active any
     more or has no settings to show."""
@@ -144,6 +151,7 @@ def draw_subject(layout, context, ob):
     if draw is not None:
         try:
             draw(context, col, tool)
+            _extra_rows(col, context, idname)
             return True
         except Exception as ex:
             if str(ex) not in _told:
@@ -160,6 +168,7 @@ def draw_subject(layout, context, ob):
                 pass
     if not drawn:
         col.label(text="No settings for this tool")
+    _extra_rows(col, context, idname)
     return True
 
 
