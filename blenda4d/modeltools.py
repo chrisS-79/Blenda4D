@@ -178,6 +178,8 @@ def use(context, entry):
             if tool is not None and tool.idname == entry[1]:
                 points = bpy.context.tool_settings.mesh_select_mode[0] and bpy.context.mode == "EDIT_MESH"
                 tool.operator_properties("mesh.bevel").affect = "VERTICES" if points else "EDGES"
+        from . import toolpage
+        toolpage.note(context, entry[1])                  # the Attribute Manager shows the tool's settings (GH #3)
         return True
     name, _, kind = entry[1].partition(":")
     mod, op = name.split(".")

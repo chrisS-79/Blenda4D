@@ -99,7 +99,7 @@ def _draw(lay, items):
         label, op, ic, props = it
         ic = icon(ic)
         if op.startswith("@tool:"):
-            lay.operator("wm.tool_set_by_id", text=label, icon=ic).name = op[6:]
+            lay.operator("blenda4d.menu_tool", text=label, icon=ic).name = op[6:]
         elif op.startswith("@"):
             lay.menu(op[1:], text=label, icon=ic)
         else:

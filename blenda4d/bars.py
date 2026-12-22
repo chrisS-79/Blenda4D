@@ -643,7 +643,7 @@ def _command_groups(context):
         out.append([(1, lambda g: _palette_button(g, "ed.undo", pic="undo", **style.icon_kw("LOOP_BACK")), "undo"),
                     (1, lambda g: _palette_button(g, "ed.redo", pic="redo", **style.icon_kw("LOOP_FORWARDS")), "redo")])
     out += [
-        [(1, lambda g: _palette_button(g, "wm.tool_set_by_id", icon_value=sel_iv, pic="select", depress=tool.startswith("builtin.select"), name="builtin.select_box"), "select")],
+        [(1, lambda g: _palette_button(g, "blenda4d.menu_tool", icon_value=sel_iv, pic="select", depress=tool.startswith("builtin.select"), name="builtin.select_box"), "select")],
         [(1, axis(i, c), "lock_" + c.lower()) for i, c in enumerate("XYZ")] +
         [(DROPDOWN, lambda g: g.prop(context.scene.transform_orientation_slots[0], "type", text="", icon_only=True), "orientation")],
         # left to right: Points, Edges, Polygons, Model (Joseph, Nov 20: Model rightmost, then Polygon, Edge, Point)

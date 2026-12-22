@@ -394,6 +394,8 @@ class BLENDA4D_OT_m_keys(bpy.types.Operator):
         try:
             if kind == "tool":
                 bpy.ops.wm.tool_set_by_id(name=ident)
+                from . import toolpage
+                toolpage.note(context, ident)             # the Attribute Manager shows the tool's settings (GH #3)
             else:
                 mod, name = ident.split(".")
                 getattr(getattr(bpy.ops, mod), name)("INVOKE_DEFAULT")

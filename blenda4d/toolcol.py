@@ -588,6 +588,8 @@ class BLENDA4D_OT_toolcol(bpy.types.Operator):
                         return {"RUNNING_MODAL"}
                     from . import uvtab
                     uvtab.mirror_tool(self._window, it["tool"])
+                    from . import toolpage
+                    toolpage.note(context, it["tool"])
                     _redraw(self._window)
                     return {"RUNNING_MODAL"}
                 self._end()

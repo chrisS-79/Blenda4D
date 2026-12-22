@@ -423,7 +423,11 @@ class BLENDA4D_OT_menu_tool(bpy.types.Operator):
         if area is None:
             return {"CANCELLED"}
         with context.temp_override(window=context.window, area=area, region=region):
-            return bpy.ops.wm.tool_set_by_id(name=self.name)
+            r = bpy.ops.wm.tool_set_by_id(name=self.name)
+            if "FINISHED" in r:
+                from . import toolpage
+                toolpage.note(context, self.name)         # the Attribute Manager shows the tool's settings (GH #3)
+            return r
 
 
 classes = (BLENDA4D_OT_title, BLENDA4D_OT_menu_tool, BLENDA4D_OT_noop, *VIEW_OPS, *MAIN_CLASSES, *VIEW_CLASSES, make_more(MAIN_CLASSES), make_more(VIEW_CLASSES))

@@ -1621,6 +1621,8 @@ class BLENDA4D_OT_om_tool(bpy.types.Operator):
         region = next((r for r in area.regions if r.type == "WINDOW"), None)
         with context.temp_override(area=area, region=region):
             bpy.ops.wm.tool_set_by_id(name=self.name, space_type="VIEW_3D")
+        from . import toolpage
+        toolpage.note(context, self.name)
         for a in context.screen.areas:
             a.tag_redraw()
         return {"FINISHED"}
@@ -2010,8 +2012,8 @@ class BLENDA4D_PT_attributes(roles.RolePanel, bpy.types.Panel):
         if lastop.draw_page(layout, context):             # the last modelling action's settings (GH #16)
             return
         fn = AM_SUBJECTS.get(wm.b4d_am_subject.partition(":")[0])
-        if fn is not None and wm.b4d_am_subject.startswith(("MAT:", "OTAG:")) and fn(layout, context, ob):
-            return                                         # a material picked in the Material Manager
+        if fn is not None and wm.b4d_am_subject.startswith(("MAT:", "OTAG:", "TOOL:")) and fn(layout, context, ob):
+            return                                         # a material picked in the Material Manager, a picked tool
         if ob is None:
             from . import dynamics, particles              # nothing selected: the project's settings
             shown = particles.page_project(layout, context)
